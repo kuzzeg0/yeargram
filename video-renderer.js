@@ -1,6 +1,6 @@
-import {createMp4Encoder,finalizeBrowserMp4} from './video-mp4.js';
-import {formatRecordValue} from './recap-records.js';
-import {extraRecapScenes,insertRecapScenes} from './recap-insights.js';
+import {createMp4Encoder,finalizeBrowserMp4} from './video-mp4.js?v=mwxvf9nd';
+import {formatRecordValue} from './recap-records.js?v=mwxvf9nd';
+import {extraRecapScenes,insertRecapScenes} from './recap-insights.js?v=mwxvf9nd';
 const W=720,H=1280,STEP=3.2,OVERLAP=.5,FPS=60;
 export const VIDEO_FORMAT=Object.freeze({width:1080,height:1920,fps:FPS});
 const INK='#f1f6fc',HINT='#b0c2d2',BG='#263d52',ICE='#b9ddf5';
@@ -119,22 +119,37 @@ function abortError(){return new DOMException('Отменено','AbortError');}
 function checkAbort(signal){if(signal?.aborted)throw abortError();}
 async function loadAssets(scenes,signal,assets){
   await Promise.all([...new Set(scenes.map(s=>s.duck))].map(async id=>{
-    const asset={image:new Image(),video:null,failed:false};assets.set(id,asset);
+    const asset={image:new Image(),video:null,failed:false,loading:null};assets.set(id,asset);
     asset.image.src=new URL(`./assets/${id}.png`,import.meta.url).href;
     await asset.image.decode();checkAbort(signal);
-    const v=document.createElement('video');asset.video=v;v.muted=true;v.loop=true;v.playsInline=true;v.preload='auto';
-    await new Promise(resolve=>{
-      let settled=false;const finish=failed=>{if(settled)return;settled=true;clearTimeout(timer);v.onloadeddata=null;v.onerror=null;signal?.removeEventListener('abort',cancel);asset.failed=failed;resolve();};
+  }));
+  await prepareDuckVideos(scenes,0,assets,signal);
+}
+async function prepareDuckVideos(scenes,index,assets,signal){
+  checkAbort(signal);
+  const keep=new Set(scenes.slice(Math.max(0,index-1),index+2).map(scene=>scene.duck));
+  for(const [id,asset] of assets){
+    if(keep.has(id)||!asset.video)continue;
+    asset.video.pause();asset.video.removeAttribute('src');asset.video.load();asset.video=null;asset.loading=null;
+  }
+  await Promise.all([...keep].map(async id=>{
+    const asset=assets.get(id);if(asset.loading)return asset.loading;if(asset.video)return;
+    const v=document.createElement('video');asset.video=v;asset.failed=false;
+    v.muted=true;v.loop=true;v.playsInline=true;v.preload='auto';
+    asset.loading=new Promise(resolve=>{
+      let settled=false;const finish=failed=>{if(settled)return;settled=true;clearTimeout(timer);v.onloadeddata=null;v.onerror=null;signal?.removeEventListener('abort',cancel);if(asset.video===v)asset.failed=failed;resolve();};
       const cancel=()=>finish(true),timer=setTimeout(()=>finish(true),8000);
       v.onloadeddata=()=>finish(false);v.onerror=()=>finish(true);signal?.addEventListener('abort',cancel,{once:true});
       v.src=new URL(`./assets/video/${id}.mp4`,import.meta.url).href;v.load();
-    });checkAbort(signal);
+    });
+    await asset.loading;checkAbort(signal);
   }));
 }
 
-export function isVideoExportSupported(){return typeof VideoEncoder!=='undefined'&&typeof AudioEncoder!=='undefined'||typeof MediaRecorder!=='undefined'&&typeof HTMLCanvasElement.prototype.captureStream==='function'&&Boolean(window.AudioContext||window.webkitAudioContext);}
+export function isVideoExportSupported(){return typeof VideoEncoder!=='undefined'||typeof MediaRecorder!=='undefined'&&typeof HTMLCanvasElement.prototype.captureStream==='function'&&Boolean(window.AudioContext||window.webkitAudioContext);}
 
 async function recordBrowserRecap({canvas,summary,signal,onProgress=()=>{}}){
+  const captureFps=30;
   if(!isVideoExportSupported())throw Error('Этот браузер не поддерживает сохранение видео. Сохраните карточку или откройте сайт во внешнем браузере.');
   checkAbort(signal);
   const scenes=createVideoScenes(summary),assets=new Map();let stream,recorder,audioContext,audioSource,audioDestination,raf=0,timer=0;
@@ -159,14 +174,12 @@ async function recordBrowserRecap({canvas,summary,signal,onProgress=()=>{}}){
     for(const context of [ctx,ca,cb])context.setTransform(VIDEO_FORMAT.width/W,0,0,VIDEO_FORMAT.height/H,0,0);
     const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
     drawScene(ctx,scenes[0],assets.get(scenes[0].duck),0,0,scenes.length,summary.year,motion);
-    stream=canvas.captureStream(0);
-    let frameTrack=stream.getVideoTracks()[0];
-    if(typeof frameTrack.requestFrame!=='function'){stream.getTracks().forEach(t=>t.stop());stream=canvas.captureStream(FPS);frameTrack=null;}
+    stream=canvas.captureStream(captureFps);
     const audioTrack=audioDestination.stream.getAudioTracks()[0];
     if(!audioTrack||audioTrack.readyState!=='live')throw Error('Не удалось создать аудиодорожку для видео.');
     stream.addTrack(audioTrack);
     const candidates=['video/mp4;codecs=avc1.42002a,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
-    for(const mimeType of candidates){if(!MediaRecorder.isTypeSupported(mimeType))continue;try{recorder=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:12000000,audioBitsPerSecond:128000});break;}catch{}}
+    for(const mimeType of candidates){if(!MediaRecorder.isTypeSupported(mimeType))continue;try{recorder=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:8000000,audioBitsPerSecond:128000});break;}catch{}}
     if(!recorder)throw Error('Не найден поддерживаемый видеоформат. Можно сохранить карточку.');
     const chunks=[];const duration=scenes.length*STEP+.7;
     const blob=await new Promise((resolve,reject)=>{
@@ -183,10 +196,11 @@ async function recordBrowserRecap({canvas,summary,signal,onProgress=()=>{}}){
       function frame(now){
         if(finished)return;if(signal?.aborted)return onAbort();
         const {elapsed,index,local,blend}=getVideoTimeline((now-start)/1000,scenes.length);
-        if(now-lastDraw>=1000/FPS-2){
+        if(now-lastDraw>=1000/captureFps-2){
           lastDraw=now;
           const ids=new Set([scenes[index].duck]);if(blend<1)ids.add(scenes[index-1].duck);
           if(lastIndex!==index||ids.size!==activeIds.size){
+            if(lastIndex!==index)prepareDuckVideos(scenes,index,assets,signal).catch(()=>{});
             for(const [id,asset]of assets){if(!asset.video||asset.failed)continue;if(ids.has(id)){if(!activeIds.has(id)){asset.video.currentTime=0;if(motion)asset.video.play().catch(()=>asset.failed=true);}}else asset.video.pause();}
             activeIds=ids;lastIndex=index;
           }
@@ -195,7 +209,6 @@ async function recordBrowserRecap({canvas,summary,signal,onProgress=()=>{}}){
             ctx.globalAlpha=1;ctx.fillStyle=BG;ctx.fillRect(0,0,W,H);
             if(blend<1){drawScene(cb,scenes[index-1],assets.get(scenes[index-1].duck),STEP+local,index-1,scenes.length,summary.year,motion);ctx.drawImage(b,0,0,W,H);}
             ctx.save();ctx.globalAlpha=blend;ctx.translate(motion?(1-blend)*20:0,0);ctx.drawImage(a,0,0,W,H);ctx.restore();
-            frameTrack?.requestFrame();
             onProgress(elapsed/duration);
           }catch{fail(Error('Не удалось отрисовать видео. Попробуйте ещё раз.'));return;}
         }
@@ -204,7 +217,7 @@ async function recordBrowserRecap({canvas,summary,signal,onProgress=()=>{}}){
       }
       raf=requestAnimationFrame(frame);
     });
-    return{blob,extension:blob.type.includes('mp4')?'mp4':'webm',duration,...VIDEO_FORMAT};
+    return{blob,extension:blob.type.includes('mp4')?'mp4':'webm',duration,...VIDEO_FORMAT,fps:captureFps};
   }finally{
     cancelAnimationFrame(raf);clearTimeout(timer);signal?.removeEventListener('abort',onAbort);document.removeEventListener('visibilitychange',onVisibility);
     if(recorder&&recorder.state!=='inactive')recorder.stop();stream?.getTracks().forEach(t=>t.stop());
@@ -257,6 +270,7 @@ export async function recordRecap({canvas,summary,signal,onProgress=()=>{}}){
       const {index,local,blend}=getVideoTimeline(frame/FPS,scenes.length);
       const ids=new Set([scenes[index].duck]);if(blend<1)ids.add(scenes[index-1].duck);
       if(lastIndex!==index||ids.size!==activeIds.size){
+        if(lastIndex!==index)await prepareDuckVideos(scenes,index,assets,signal);
         for(const [id,asset]of assets){
           if(!asset.video||asset.failed)continue;
           if(ids.has(id)){if(!activeIds.has(id)){asset.video.currentTime=0;if(motion)asset.video.play().catch(()=>asset.failed=true);}}

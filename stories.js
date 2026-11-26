@@ -1,6 +1,6 @@
-import {extraRecapScenes,insertRecapScenes} from './recap-insights.js';
-import {mountSnow,setSnowMotion} from './snow.js';
-import {icon} from './icons.js';
+import {extraRecapScenes,insertRecapScenes} from './recap-insights.js?v=mwxvf9nd';
+import {mountSnow,setSnowMotion} from './snow.js?v=mwxvf9nd';
+import {icon} from './icons.js?v=mwxvf9nd';
 const fmt=n=>new Intl.NumberFormat('ru-RU').format(n);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=s=>new Date(s+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'});

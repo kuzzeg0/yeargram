@@ -1,10 +1,10 @@
-import {APP_DUCKS} from './duck-assets.js';
-import {exportRecordStats} from './recap-records.js';
-import {openExportGuide,backExportGuide} from './export-guide.js';
-import {openVideoExport} from './video-export.js';
-import {mountSnow,setSnowMotion} from './snow.js';
-import {mountStories} from './stories.js';
-import {icon} from './icons.js';
+import {APP_DUCKS} from './duck-assets.js?v=mwxvf9nd';
+import {exportRecordStats} from './recap-records.js?v=mwxvf9nd';
+import {openExportGuide,backExportGuide} from './export-guide.js?v=mwxvf9nd';
+import {openVideoExport} from './video-export.js?v=mwxvf9nd';
+import {mountSnow,setSnowMotion} from './snow.js?v=mwxvf9nd';
+import {mountStories} from './stories.js?v=mwxvf9nd';
+import {icon} from './icons.js?v=mwxvf9nd';
 const $=s=>document.querySelector(s),main=$('#main'),fileInput=$('#file'),tg=window.Telegram?.WebApp;
 const fmt=n=>new Intl.NumberFormat('ru-RU').format(n),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let storyController=null;

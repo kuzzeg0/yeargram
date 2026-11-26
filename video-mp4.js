@@ -1,29 +1,43 @@
 // Pinned, local-only MP4 writer. No recap data leaves the device.
-import {finalizeMp4Buffer} from './mp4-compatibility.js';
-const library=()=>import('./assets/vendor/mediabunny-1.66.4.js');
+import {finalizeMp4Buffer} from './mp4-compatibility.js?v=mwxvf9nd';
+const library=()=>import('./assets/vendor/mediabunny-1.66.4.js?v=mwxvf9nd');
 const cancelled=()=>new DOMException('Отменено','AbortError');
 const check=signal=>{if(signal?.aborted)throw cancelled();};
+
+// Reuse a tiny AAC silence packet: Safari does not need an AudioEncoder.
+export async function writeSilentAudio(source,{duration,signal,blob}={}){
+  const m=await library();check(signal);
+  if(!blob){const response=await fetch(new URL('./assets/audio/silence.mp4',import.meta.url),{signal});if(!response.ok)throw Error('Не удалось загрузить аудиодорожку.');blob=await response.blob();}
+  const input=new m.Input({source:new m.BlobSource(blob),formats:m.ALL_FORMATS});
+  try{
+    const track=await input.getPrimaryAudioTrack();
+    if(track?.codec!=='aac')throw Error('Не найдена аудиодорожка AAC.');
+    const config=await track.getDecoderConfig();let silence;
+    for await(const packet of new m.EncodedPacketSink(track).packets()){silence=packet;if(packet.timestamp>=.1)break;}
+    if(!silence)throw Error('Аудиодорожка пуста.');
+    const packetDuration=1024/config.sampleRate;
+    for(let index=0;index<Math.ceil(duration/packetDuration);index++){
+      check(signal);await source.add(silence.clone({timestamp:index*packetDuration,duration:packetDuration,sequenceNumber:index}),index===0?{decoderConfig:config}:undefined);
+    }
+    source.close();check(signal);
+  }finally{input.dispose();}
+}
 
 export async function createMp4Encoder(canvas,{fps,duration,signal}){
   const m=await library();check(signal);
   const videoConfig={codec:'avc',quality:new m.Quality({bitrate:12000000}),fullCodecString:'avc1.42002a',keyFrameInterval:2,alpha:'discard'};
-  const audioConfig={codec:'aac',quality:new m.Quality({bitrate:128000})};
-  const supported=await Promise.all([
-    m.canEncodeVideo('avc',{...videoConfig,width:canvas.width,height:canvas.height,frameRate:fps}),
-    m.canEncodeAudio('aac',{...audioConfig,numberOfChannels:2,sampleRate:48000})
-  ]);check(signal);
-  if(!supported.every(Boolean))return null;
+  const supported=await m.canEncodeVideo('avc',{...videoConfig,width:canvas.width,height:canvas.height,frameRate:fps});check(signal);
+  if(!supported)return null;
   const target=new m.BufferTarget();
   const output=new m.Output({format:new m.Mp4OutputFormat({fastStart:'in-memory'}),target});
-  const video=new m.CanvasSource(canvas,videoConfig),audio=new m.AudioBufferSource(audioConfig);
+  const video=new m.CanvasSource(canvas,videoConfig),audio=new m.EncodedAudioPacketSource('aac');
   output.addVideoTrack(video,{frameRate:fps});output.addAudioTrack(audio);
   let finalized=false;
   const cancel=()=>output.cancel().catch(()=>{});
   signal?.addEventListener('abort',cancel,{once:true});
   try{
     await output.start();check(signal);
-    const silence=new AudioBuffer({numberOfChannels:2,length:Math.ceil(duration*48000),sampleRate:48000});
-    await audio.add(silence);audio.close();check(signal);
+    await writeSilentAudio(audio,{duration,signal});check(signal);
   }catch(error){signal?.removeEventListener('abort',cancel);await cancel();throw error;}
   return{
     async addFrame(index){check(signal);await video.add(index/fps,1/fps,{keyFrame:index%(fps*2)===0});check(signal);},
