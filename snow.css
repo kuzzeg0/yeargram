@@ -1,0 +1,10 @@
+body{isolation:isolate}
+.story-view{position:relative;isolation:isolate}
+.snow-layer{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;user-select:none;contain:paint;color:#9dd4ff;mask-image:linear-gradient(to right,#000 0%,#000 7%,transparent 29%,transparent 71%,#000 93%,#000 100%);-webkit-mask-image:linear-gradient(to right,#000 0%,#000 7%,transparent 29%,transparent 71%,#000 93%,#000 100%)}
+.story-view>.snow-layer{position:absolute}
+.snow-layer>span{position:absolute;top:-24px;left:var(--x);width:var(--size);height:var(--size);opacity:var(--alpha);animation:snow-fall var(--duration) linear var(--delay) infinite}
+.snow-layer svg{display:block;width:100%;height:100%}
+.snow-layer[data-paused=true]>span,.snow-layer[data-hidden=true]>span{animation-play-state:paused}
+@keyframes snow-fall{from{transform:translate3d(0,-12px,0) rotate(0)}to{transform:translate3d(var(--drift),calc(100dvh + 36px),0) rotate(100deg)}}
+@media(max-width:600px){.snow-layer>span:nth-child(n+13){display:none}}
+@media(prefers-reduced-motion:reduce){.snow-layer{display:none}.snow-layer>span{animation:none}}
