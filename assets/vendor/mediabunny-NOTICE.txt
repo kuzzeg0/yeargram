@@ -1,0 +1,6 @@
+Mediabunny 1.66.4 by Vanilagy
+License: MPL-2.0 (see mediabunny-LICENSE.txt).
+Original bundled code is distributed without modification.
+Corresponding source: https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.4.tgz
+Repository: https://github.com/Vanilagy/mediabunny
+Package integrity was verified against npm registry SHA512.

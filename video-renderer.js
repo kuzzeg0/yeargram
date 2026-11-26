@@ -1,3 +1,4 @@
+import {createMp4Encoder,finalizeBrowserMp4} from './video-mp4.js';
 import {formatRecordValue} from './recap-records.js';
 import {extraRecapScenes,insertRecapScenes} from './recap-insights.js';
 const W=720,H=1280,STEP=3.2,OVERLAP=.5,FPS=60;
@@ -131,9 +132,9 @@ async function loadAssets(scenes,signal,assets){
   }));
 }
 
-export function isVideoExportSupported(){return typeof MediaRecorder!=='undefined'&&typeof HTMLCanvasElement.prototype.captureStream==='function'&&Boolean(window.AudioContext||window.webkitAudioContext);}
+export function isVideoExportSupported(){return typeof VideoEncoder!=='undefined'&&typeof AudioEncoder!=='undefined'||typeof MediaRecorder!=='undefined'&&typeof HTMLCanvasElement.prototype.captureStream==='function'&&Boolean(window.AudioContext||window.webkitAudioContext);}
 
-export async function recordRecap({canvas,summary,signal,onProgress=()=>{}}){
+async function recordBrowserRecap({canvas,summary,signal,onProgress=()=>{}}){
   if(!isVideoExportSupported())throw Error('Этот браузер не поддерживает сохранение видео. Сохраните карточку или откройте сайт во внешнем браузере.');
   checkAbort(signal);
   const scenes=createVideoScenes(summary),assets=new Map();let stream,recorder,audioContext,audioSource,audioDestination,raf=0,timer=0;
@@ -210,6 +211,69 @@ export async function recordRecap({canvas,summary,signal,onProgress=()=>{}}){
     audioDestination?.stream.getTracks().forEach(t=>t.stop());
     if(audioSource){audioSource.stop();audioSource.disconnect();}
     if(audioContext&&audioContext.state!=='closed')await audioContext.close();
+    for(const asset of assets.values()){if(asset.video){asset.video.pause();asset.video.removeAttribute('src');asset.video.load();}asset.image.src='';}
+  }
+}
+
+
+function nextVideoPaint(signal){
+  return new Promise((resolve,reject)=>{
+    let raf;
+    const cleanup=()=>{cancelAnimationFrame(raf);signal?.removeEventListener('abort',abort);document.removeEventListener('visibilitychange',visibility);};
+    const abort=()=>{cleanup();reject(abortError());};
+    const visibility=()=>{if(document.hidden){cleanup();reject(Error('Сборка прервана при сворачивании. Оставьте вкладку открытой и попробуйте ещё раз.'));}};
+    signal?.addEventListener('abort',abort,{once:true});document.addEventListener('visibilitychange',visibility);
+    if(signal?.aborted){abort();return;}if(document.hidden){visibility();return;}
+    raf=requestAnimationFrame(()=>{cleanup();resolve();});
+  });
+}
+
+export async function recordRecap({canvas,summary,signal,onProgress=()=>{}}){
+  checkAbort(signal);
+  canvas.width=VIDEO_FORMAT.width;canvas.height=VIDEO_FORMAT.height;
+  const scenes=createVideoScenes(summary),duration=scenes.length*STEP+.7;
+  const frameCount=Math.round(duration*FPS),exactDuration=frameCount/FPS;
+  const encoder=await createMp4Encoder(canvas,{fps:FPS,duration:exactDuration,signal});
+  if(!encoder){
+    const recorded=await recordBrowserRecap({canvas,summary,signal,onProgress:p=>onProgress(p*.95)});
+    const blob=await finalizeBrowserMp4(recorded.blob,{signal});onProgress(1);
+    return{...recorded,blob,extension:'mp4'};
+  }
+  const assets=new Map();
+  try{
+    await Promise.all([document.fonts.load('900 112px Montserrat'),document.fonts.load('500 29px Montserrat')]);
+    await loadAssets(scenes,signal,assets);checkAbort(signal);
+    const ctx=canvas.getContext('2d',{alpha:false});
+    const a=document.createElement('canvas'),b=document.createElement('canvas');
+    a.width=b.width=VIDEO_FORMAT.width;a.height=b.height=VIDEO_FORMAT.height;
+    const ca=a.getContext('2d',{alpha:false}),cb=b.getContext('2d',{alpha:false});
+    for(const context of [ctx,ca,cb])context.setTransform(VIDEO_FORMAT.width/W,0,0,VIDEO_FORMAT.height/H,0,0);
+    const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let activeIds=new Set(),lastIndex=-1;const wallStart=performance.now();
+    for(let frame=0;frame<frameCount;frame++){
+      do{await nextVideoPaint(signal);checkAbort(signal);}while(performance.now()-wallStart<frame*1000/FPS);
+      const {index,local,blend}=getVideoTimeline(frame/FPS,scenes.length);
+      const ids=new Set([scenes[index].duck]);if(blend<1)ids.add(scenes[index-1].duck);
+      if(lastIndex!==index||ids.size!==activeIds.size){
+        for(const [id,asset]of assets){
+          if(!asset.video||asset.failed)continue;
+          if(ids.has(id)){if(!activeIds.has(id)){asset.video.currentTime=0;if(motion)asset.video.play().catch(()=>asset.failed=true);}}
+          else asset.video.pause();
+        }
+        activeIds=ids;lastIndex=index;
+      }
+      // Keep the source duck clips on the same clock if encoding falls behind.
+      if(motion)for(const id of ids){const asset=assets.get(id),v=asset?.video;if(!v||asset.failed||!Number.isFinite(v.duration)||v.duration<=0)continue;const start=id===scenes[index].duck?index*STEP:(index-1)*STEP;const target=(frame/FPS-start)%v.duration;if(Math.abs(v.currentTime-target)>.15)v.currentTime=target;}
+      drawScene(ca,scenes[index],assets.get(scenes[index].duck),local,index,scenes.length,summary.year,motion);
+      ctx.globalAlpha=1;ctx.fillStyle=BG;ctx.fillRect(0,0,W,H);
+      if(blend<1){drawScene(cb,scenes[index-1],assets.get(scenes[index-1].duck),STEP+local,index-1,scenes.length,summary.year,motion);ctx.drawImage(b,0,0,W,H);}
+      ctx.save();ctx.globalAlpha=blend;ctx.translate(motion?(1-blend)*20:0,0);ctx.drawImage(a,0,0,W,H);ctx.restore();
+      await encoder.addFrame(frame);onProgress((frame+1)/frameCount*.98);
+    }
+    const blob=await encoder.finish();onProgress(1);
+    return{blob,extension:'mp4',duration:exactDuration,...VIDEO_FORMAT};
+  }finally{
+    await encoder.dispose();
     for(const asset of assets.values()){if(asset.video){asset.video.pause();asset.video.removeAttribute('src');asset.video.load();}asset.image.src='';}
   }
 }
