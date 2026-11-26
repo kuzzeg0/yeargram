@@ -251,7 +251,9 @@ export async function recordRecap({canvas,summary,signal,onProgress=()=>{}}){
     const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
     let activeIds=new Set(),lastIndex=-1;const wallStart=performance.now();
     for(let frame=0;frame<frameCount;frame++){
-      do{await nextVideoPaint(signal);checkAbort(signal);}while(performance.now()-wallStart<frame*1000/FPS);
+      while(performance.now()-wallStart<frame*1000/FPS){await nextVideoPaint(signal);}
+      checkAbort(signal);
+      if(document.hidden)throw Error('Сборка прервана при сворачивании. Оставьте вкладку открытой и попробуйте ещё раз.');
       const {index,local,blend}=getVideoTimeline(frame/FPS,scenes.length);
       const ids=new Set([scenes[index].duck]);if(blend<1)ids.add(scenes[index-1].duck);
       if(lastIndex!==index||ids.size!==activeIds.size){
@@ -262,8 +264,6 @@ export async function recordRecap({canvas,summary,signal,onProgress=()=>{}}){
         }
         activeIds=ids;lastIndex=index;
       }
-      // Keep the source duck clips on the same clock if encoding falls behind.
-      if(motion)for(const id of ids){const asset=assets.get(id),v=asset?.video;if(!v||asset.failed||!Number.isFinite(v.duration)||v.duration<=0)continue;const start=id===scenes[index].duck?index*STEP:(index-1)*STEP;const target=(frame/FPS-start)%v.duration;if(Math.abs(v.currentTime-target)>.15)v.currentTime=target;}
       drawScene(ca,scenes[index],assets.get(scenes[index].duck),local,index,scenes.length,summary.year,motion);
       ctx.globalAlpha=1;ctx.fillStyle=BG;ctx.fillRect(0,0,W,H);
       if(blend<1){drawScene(cb,scenes[index-1],assets.get(scenes[index-1].duck),STEP+local,index-1,scenes.length,summary.year,motion);ctx.drawImage(b,0,0,W,H);}
