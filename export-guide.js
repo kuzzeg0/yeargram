@@ -1,4 +1,4 @@
-import {icon} from './icons.js?v=mwyx3x2v';
+import {icon} from './icons.js?v=mwyx92e1';
 
 const dialog=document.querySelector('#guide');
 const steps=[

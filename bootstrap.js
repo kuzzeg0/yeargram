@@ -15,4 +15,4 @@ if(inTelegram){
     });
   }catch(error){console.warn('Telegram integration unavailable; using browser mode.',error);}
 }
-await import('./app.js?v=mwyx3x2v');
+await import('./app.js?v=mwyx92e1');

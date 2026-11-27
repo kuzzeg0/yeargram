@@ -1,4 +1,4 @@
-import{recordRecap,isVideoExportSupported}from'./video-renderer.js?v=mwyx3x2v';
+import{recordRecap,isVideoExportSupported}from'./video-renderer.js?v=mwyx92e1';
 let activeDialog=null;
 export function openVideoExport(summary){
   if(activeDialog){activeDialog.focus();return;}

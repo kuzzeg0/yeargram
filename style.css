@@ -5,6 +5,7 @@
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
 b,strong{font-weight:500}
+.year-picker .recap-modes{margin-top:24px}
 .recap-modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;border:0;padding:0;margin:0 0 20px;min-width:0}.recap-mode{position:relative;min-width:0;cursor:pointer}.recap-mode input{position:absolute;opacity:0;width:1px;height:1px}.recap-mode-body{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:82px;padding:16px;border-radius:12px;background:var(--surface);border:1px solid transparent;text-align:left}.recap-mode-body strong{font-size:16px;font-weight:700}.recap-mode-body>span{font-size:12px;color:var(--muted)}.recap-mode input:checked+.recap-mode-body{border-color:var(--link);background:color-mix(in srgb,var(--link) 10%,var(--surface))}.recap-mode input:focus-visible+.recap-mode-body{outline:2px solid var(--link);outline-offset:3px}.recap-mode:active{opacity:.7}
 @media(max-height:670px){.year-picker{padding:20px 0}.year-picker .progress-duck{width:80px;height:80px;margin-bottom:12px}.year-picker .year-select{margin-top:20px}}
 

@@ -1,6 +1,6 @@
-import {createMp4Encoder,finalizeBrowserMp4} from './video-mp4.js?v=mwyx3x2v';
-import {formatRecordValue} from './recap-records.js?v=mwyx3x2v';
-import {extraRecapScenes,insertRecapScenes} from './recap-insights.js?v=mwyx3x2v';
+import {createMp4Encoder,finalizeBrowserMp4} from './video-mp4.js?v=mwyx92e1';
+import {formatRecordValue} from './recap-records.js?v=mwyx92e1';
+import {extraRecapScenes,insertRecapScenes} from './recap-insights.js?v=mwyx92e1';
 const W=720,H=1280,STEP=3.2,OVERLAP=.5,FPS=60;
 export const VIDEO_FORMAT=Object.freeze({width:1080,height:1920,fps:FPS});
 const INK='#f1f6fc',HINT='#b0c2d2',BG='#263d52',ICE='#b9ddf5';
