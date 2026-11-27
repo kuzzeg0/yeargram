@@ -1,5 +1,5 @@
-import {assignStoryDucks} from './duck-assets.js?v=mwyxh6pc';
-import {recordRecapScenes} from './recap-records.js?v=mwyxh6pc';
+import {assignStoryDucks} from './duck-assets.js?v=mwyxsbvr';
+import {recordRecapScenes} from './recap-records.js?v=mwyxsbvr';
 const fmt=n=>new Intl.NumberFormat('ru-RU').format(n);
 const messagePlural=new Intl.PluralRules('ru');
 const messageWords={one:'сообщение',few:'сообщения',many:'сообщений',other:'сообщения'};

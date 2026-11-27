@@ -1,6 +1,6 @@
 // Pinned, local-only MP4 writer. No recap data leaves the device.
-import {finalizeMp4Buffer} from './mp4-compatibility.js?v=mwyxh6pc';
-const library=()=>import('./assets/vendor/mediabunny-1.66.4.js?v=mwyxh6pc');
+import {finalizeMp4Buffer} from './mp4-compatibility.js?v=mwyxsbvr';
+const library=()=>import('./assets/vendor/mediabunny-1.66.4.js?v=mwyxsbvr');
 const cancelled=()=>new DOMException('Отменено','AbortError');
 const check=signal=>{if(signal?.aborted)throw cancelled();};
 

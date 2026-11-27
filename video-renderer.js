@@ -1,6 +1,6 @@
-import {createMp4Encoder,finalizeBrowserMp4} from './video-mp4.js?v=mwyxh6pc';
-import {formatRecordValue} from './recap-records.js?v=mwyxh6pc';
-import {extraRecapScenes,insertRecapScenes} from './recap-insights.js?v=mwyxh6pc';
+import {createMp4Encoder,finalizeBrowserMp4} from './video-mp4.js?v=mwyxsbvr';
+import {formatRecordValue} from './recap-records.js?v=mwyxsbvr';
+import {extraRecapScenes,insertRecapScenes} from './recap-insights.js?v=mwyxsbvr';
 const W=720,H=1280,STEP=3.2,OVERLAP=.5,FPS=60;
 export const VIDEO_FORMAT=Object.freeze({width:1080,height:1920,fps:FPS});
 const INK='#f1f6fc',HINT='#b0c2d2',BG='#263d52',ICE='#b9ddf5';
@@ -117,6 +117,22 @@ function drawScene(ctx,scene,asset,local,index,count,year,motion){
 
 function abortError(){return new DOMException('Отменено','AbortError');}
 function checkAbort(signal){if(signal?.aborted)throw abortError();}
+export async function renderRecapImage(summary,key,{width=1080,signal}={}){
+  checkAbort(signal);
+  const scenes=createVideoScenes(summary),index=scenes.findIndex(scene=>scene.key===key);
+  if(index<0)throw Error('Эта сторис недоступна в выбранном формате.');
+  const scene=scenes[index],image=new Image();
+  try{
+    await Promise.all([document.fonts.load('900 112px Montserrat'),document.fonts.load('500 29px Montserrat')]);
+    image.src=new URL(`./assets/${scene.duck}.png`,import.meta.url).href;
+    await image.decode();checkAbort(signal);
+    const canvas=document.createElement('canvas');canvas.width=width;canvas.height=Math.round(width*H/W);
+    const ctx=canvas.getContext('2d',{alpha:false});ctx.scale(canvas.width/W,canvas.height/H);
+    drawScene(ctx,scene,{image,video:null,failed:false},STEP,index,scenes.length,summary.year,false);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));checkAbort(signal);
+    if(!blob)throw Error('Не удалось подготовить фото.');return blob;
+  }finally{image.src='';}
+}
 async function loadAssets(scenes,signal,assets){
   await Promise.all([...new Set(scenes.map(s=>s.duck))].map(async id=>{
     const asset={image:new Image(),video:null,failed:false,loading:null};assets.set(id,asset);

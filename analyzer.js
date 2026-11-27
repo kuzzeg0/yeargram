@@ -1,5 +1,5 @@
-import {freshRecords,collectCall,collectMessageRecords,finishRecords,longestConsecutiveDays} from './recap-records.js?v=mwyxh6pc';
-import {enrichRecapYears} from './recap-insights.js?v=mwyxh6pc';
+import {freshRecords,collectCall,collectMessageRecords,finishRecords,longestConsecutiveDays} from './recap-records.js?v=mwyxsbvr';
+import {enrichRecapYears} from './recap-insights.js?v=mwyxsbvr';
 // Incremental JSON parser: completed messages are consumed and immediately discarded.
 // The full export and its message arrays never accumulate in memory.
 export class ExportParser {

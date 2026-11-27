@@ -1,11 +1,12 @@
-import {createVideoScenes} from './video-renderer.js?v=mwyxh6pc';
-import {APP_DUCKS} from './duck-assets.js?v=mwyxh6pc';
-import {exportRecordStats} from './recap-records.js?v=mwyxh6pc';
-import {openExportGuide,backExportGuide} from './export-guide.js?v=mwyxh6pc';
-import {openVideoExport} from './video-export.js?v=mwyxh6pc';
-import {mountSnow,setSnowMotion} from './snow.js?v=mwyxh6pc';
-import {mountStories} from './stories.js?v=mwyxh6pc';
-import {icon} from './icons.js?v=mwyxh6pc';
+import {openPhotoExport} from './photo-export.js?v=mwyxsbvr';
+import {createVideoScenes} from './video-renderer.js?v=mwyxsbvr';
+import {APP_DUCKS} from './duck-assets.js?v=mwyxsbvr';
+import {exportRecordStats} from './recap-records.js?v=mwyxsbvr';
+import {openExportGuide,backExportGuide} from './export-guide.js?v=mwyxsbvr';
+import {openVideoExport} from './video-export.js?v=mwyxsbvr';
+import {mountSnow,setSnowMotion} from './snow.js?v=mwyxsbvr';
+import {mountStories} from './stories.js?v=mwyxsbvr';
+import {icon} from './icons.js?v=mwyxsbvr';
 const $=s=>document.querySelector(s),main=$('#main'),fileInput=$('#file'),tg=window.Telegram?.WebApp;
 const fmt=n=>new Intl.NumberFormat('ru-RU').format(n),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RECAP_YEAR=2026;
@@ -15,7 +16,7 @@ function duck(id,cls=''){return`<img class="${cls}" src="assets/${id}.${motion?'
 function openGuide(){openExportGuide(()=>fileInput.click());}
 $('#help').onclick=openGuide;
 function toast(t){$('#toast').textContent=t;$('#toast').style.display='block';setTimeout(()=>$('#toast').style.display='none',3500);}
-function setupTelegram(){if(!tg)return;tg.ready();tg.expand();if(tg.initData){if(tg.isVersionAtLeast?.('6.9'))tg.setHeaderColor('#263d52');if(tg.isVersionAtLeast?.('6.1'))tg.setBackgroundColor('#263d52');}tg.MainButton?.hide();tg.SecondaryButton?.hide();tg.onEvent?.('themeChanged',()=>document.querySelector('meta[name="theme-color"]').content=getComputedStyle(document.documentElement).getPropertyValue('--bg'));tg.BackButton?.onClick(()=>{if(backExportGuide())return;const modal=document.querySelector('.video-export[open]');if(modal){modal.dispatchEvent(new Event('cancel',{cancelable:true}));return;}storyController?storyController.back():reset();});}
+function setupTelegram(){if(!tg)return;tg.ready();tg.expand();if(tg.initData){if(tg.isVersionAtLeast?.('6.9'))tg.setHeaderColor('#263d52');if(tg.isVersionAtLeast?.('6.1'))tg.setBackgroundColor('#263d52');}tg.MainButton?.hide();tg.SecondaryButton?.hide();tg.onEvent?.('themeChanged',()=>document.querySelector('meta[name="theme-color"]').content=getComputedStyle(document.documentElement).getPropertyValue('--bg'));tg.BackButton?.onClick(()=>{if(backExportGuide())return;const modal=document.querySelector('.video-export[open],.photo-export[open]');if(modal){modal.dispatchEvent(new Event('cancel',{cancelable:true}));return;}storyController?storyController.back():reset();});}
 function reset(){worker?.terminate();worker=null;currentFile=null;report=null;fileInput.value='';tg?.BackButton?.hide();landing();window.scrollTo(0,0);}
 function landing(error=''){
   exitStories();
@@ -34,7 +35,7 @@ function currentSummary(){
 function renderResults(){
   exitStories();
   if(!currentSummary())return;
-  storyController=mountStories({host:main,report,year:RECAP_YEAR,mode:recapMode,motion,onClose:modePicker,onMotion:value=>{motion=value;setSnowMotion(value);},onSave:saveCard,onVideo:openVideoExport,onDownload:downloadSummary});
+  storyController=mountStories({host:main,report,year:RECAP_YEAR,mode:recapMode,motion,onClose:modePicker,onMotion:value=>{motion=value;setSnowMotion(value);},onSave:openPhotoExport,onVideo:openVideoExport,onDownload:downloadSummary});
   window.scrollTo(0,0);
 }
 function modePicker(){
@@ -46,18 +47,5 @@ function modePicker(){
   document.querySelectorAll('input[name="recap-mode"]').forEach(input=>input.onchange=()=>recapMode=input.value);$('#open-stories').onclick=renderResults;$('#another-file').onclick=()=>fileInput.click();$('#reset').onclick=reset;window.scrollTo(0,0);
 }
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}
-async function saveCard(s){
-  const button=$('#save-card');button.disabled=true;button.setAttribute('aria-busy','true');
-  try{
-    await Promise.all([document.fonts.load('900 72px Montserrat'),document.fonts.load('500 40px Montserrat')]);
-    const c=document.createElement('canvas');c.width=1080;c.height=1440;const x=c.getContext('2d');
-    const palette=getComputedStyle(document.documentElement);const background=palette.getPropertyValue('--bg').trim(),ink=palette.getPropertyValue('--text').trim(),hint=palette.getPropertyValue('--muted').trim();
-    x.fillStyle=background;x.fillRect(0,0,1080,1440);x.textAlign='center';x.fillStyle=ink;x.font='900 72px Montserrat, sans-serif';x.fillText(`Итоги ${s.year}`,540,170);
-    const im=new Image();im.src=`assets/${APP_DUCKS.card}.png`;try{await im.decode();x.drawImage(im,380,270,320,320);}catch{}
-    x.font='900 132px Montserrat, sans-serif';x.fillText(fmt(s.sent),540,800);x.fillStyle=hint;x.font='500 40px Montserrat, sans-serif';x.fillText('сообщений',540,870);
-    x.fillStyle=ink;x.font='900 72px Montserrat, sans-serif';x.fillText(fmt(s.days),290,1100);x.fillText(fmt(s.chatCount),790,1100);x.fillStyle=hint;x.font='500 32px Montserrat, sans-serif';x.fillText('активных дней',290,1160);x.fillText('чатов',790,1160);
-    const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));if(!blob)throw Error();download(blob,`telegram-${s.year}.png`);
-  }catch{toast('Не удалось сохранить карточку');}finally{button.disabled=false;button.removeAttribute('aria-busy');}
-}
 fileInput.onchange=e=>start(e.target.files[0]);document.addEventListener('dragover',e=>{e.preventDefault();if(!worker&&!report)document.body.classList.add('dragging');});document.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('dragging');});document.addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('dragging');if(!worker)start(e.dataTransfer.files[0]);});mountSnow(document.body);setSnowMotion(motion);
 $('#help').innerHTML=icon('help');setupTelegram();landing();
