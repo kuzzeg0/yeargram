@@ -1,11 +1,11 @@
-import {createVideoScenes} from './video-renderer.js?v=mwyx92e1';
-import {APP_DUCKS} from './duck-assets.js?v=mwyx92e1';
-import {exportRecordStats} from './recap-records.js?v=mwyx92e1';
-import {openExportGuide,backExportGuide} from './export-guide.js?v=mwyx92e1';
-import {openVideoExport} from './video-export.js?v=mwyx92e1';
-import {mountSnow,setSnowMotion} from './snow.js?v=mwyx92e1';
-import {mountStories} from './stories.js?v=mwyx92e1';
-import {icon} from './icons.js?v=mwyx92e1';
+import {createVideoScenes} from './video-renderer.js?v=mwyxh6pc';
+import {APP_DUCKS} from './duck-assets.js?v=mwyxh6pc';
+import {exportRecordStats} from './recap-records.js?v=mwyxh6pc';
+import {openExportGuide,backExportGuide} from './export-guide.js?v=mwyxh6pc';
+import {openVideoExport} from './video-export.js?v=mwyxh6pc';
+import {mountSnow,setSnowMotion} from './snow.js?v=mwyxh6pc';
+import {mountStories} from './stories.js?v=mwyxh6pc';
+import {icon} from './icons.js?v=mwyxh6pc';
 const $=s=>document.querySelector(s),main=$('#main'),fileInput=$('#file'),tg=window.Telegram?.WebApp;
 const fmt=n=>new Intl.NumberFormat('ru-RU').format(n),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RECAP_YEAR=2026;
@@ -19,7 +19,7 @@ function setupTelegram(){if(!tg)return;tg.ready();tg.expand();if(tg.initData){if
 function reset(){worker?.terminate();worker=null;currentFile=null;report=null;fileInput.value='';tg?.BackButton?.hide();landing();window.scrollTo(0,0);}
 function landing(error=''){
   exitStories();
-  main.innerHTML=`<section class="landing"><div class="landing-art">${duck(APP_DUCKS.landing,'hero-duck')}</div><h1>Итоги года</h1><p class="intro">Кто был с вами на связи</p><div class="upload"><button class="primary" id="upload">Выбрать файл</button><button class="text-button" id="how">Как получить экспорт</button>${error?`<div class="error" role="alert">${esc(error)}</div>`:''}</div></section>`;
+  main.innerHTML=`<section class="landing"><div class="landing-art">${duck(APP_DUCKS.landing,'hero-duck')}</div><h1>Итоги года</h1><p class="intro">Кто был с вами на связи</p><div class="upload"><button class="primary" id="upload">${icon('upload')}Выбрать файл</button><button class="text-button" id="how">Как получить экспорт</button>${error?`<div class="error" role="alert">${esc(error)}</div>`:''}</div></section>`;
   $('#upload').onclick=()=>fileInput.click();$('#how').onclick=openGuide;
 }
 function start(file,owner=null){if(!file)return;exitStories();if(!/\.json$/i.test(file.name)){landing('Нужен JSON-файл. ZIP-архив сначала распакуйте, а HTML-экспорт создайте заново в формате JSON.');return;}if(!file.size){landing('Файл пуст. Выберите result.json из папки экспорта.');return;}currentFile=file;worker?.terminate();report=null;tg?.BackButton?.show();main.innerHTML=`<section class="progress-screen">${duck(APP_DUCKS.processing,'progress-duck')}<h1>Обработка экспорта</h1><p class="muted">Творится магия...</p><div class="progress-track" role="progressbar" aria-label="Чтение экспорта" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div style="width:0%"></div></div><p class="muted" id="progress-text" role="status">0%</p><button class="secondary" id="cancel">Отменить</button></section>`;$('#cancel').onclick=reset;worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'});worker.onmessage=({data})=>{if(data.type==='progress'){const progress=Math.min(99,Math.floor(data.progress*100));$('.progress-track div').style.width=progress+'%';$('.progress-track').setAttribute('aria-valuenow',progress);$('#progress-text').textContent=`${progress}%`;}else if(data.type==='error'){worker.terminate();worker=null;currentFile=null;landing(data.message);}else if(data.type==='result'){worker.terminate();worker=null;if(data.result.needsIdentity){chooseIdentity(data.result);return;}report=data.result;recapMode='short';modePicker();window.scrollTo(0,0);}};worker.onerror=()=>{worker?.terminate();worker=null;currentFile=null;landing('Браузер не смог обработать файл. Попробуйте открыть сайт в свежей версии браузера или экспортировать более короткий период.');};worker.postMessage({file,owner});}
@@ -42,7 +42,7 @@ function modePicker(){
   const summary=currentSummary();if(!summary)return;
   const counts={short:createVideoScenes({...summary,recapMode:'short'}).length,full:createVideoScenes({...summary,recapMode:'full'}).length};
   const storyWord=n=>{const form=new Intl.PluralRules('ru').select(n);return form==='one'?'слайд':form==='few'?'слайда':'слайдов';};
-  main.innerHTML=`<section class="year-picker">${duck(APP_DUCKS.yearPicker,'progress-duck')}<h1>Итоги ${RECAP_YEAR}</h1><fieldset class="recap-modes"><legend class="sr-only">Формат итогов</legend>${[['short','Краткий'],['full','Полный']].map(([mode,label])=>`<label class="recap-mode"><input type="radio" name="recap-mode" value="${mode}" ${recapMode===mode?'checked':''}><span class="recap-mode-body"><strong>${label}</strong><span>${counts[mode]} ${storyWord(counts[mode])}</span></span></label>`).join('')}</fieldset><button class="primary" id="open-stories">Смотреть</button><button class="text-button" id="another-file">Другой файл</button><button class="text-button reset-button" id="reset">Удалить данные</button></section>`;
+  main.innerHTML=`<section class="year-picker">${duck(APP_DUCKS.yearPicker,'progress-duck')}<h1>Итоги ${RECAP_YEAR}</h1><fieldset class="recap-modes"><legend class="sr-only">Формат итогов</legend>${[['short','Краткий'],['full','Полный']].map(([mode,label])=>`<label class="recap-mode"><input type="radio" name="recap-mode" value="${mode}" ${recapMode===mode?'checked':''}><span class="recap-mode-body"><span class="recap-mode-title">${icon('check')}<strong>${label}</strong></span><span class="recap-mode-count">${counts[mode]} ${storyWord(counts[mode])}</span></span></label>`).join('')}</fieldset><button class="primary" id="open-stories">Смотреть</button><button class="text-button" id="another-file">Другой файл</button><button class="text-button reset-button" id="reset">Удалить данные</button></section>`;
   document.querySelectorAll('input[name="recap-mode"]').forEach(input=>input.onchange=()=>recapMode=input.value);$('#open-stories').onclick=renderResults;$('#another-file').onclick=()=>fileInput.click();$('#reset').onclick=reset;window.scrollTo(0,0);
 }
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}
