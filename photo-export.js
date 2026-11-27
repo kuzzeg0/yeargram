@@ -1,5 +1,5 @@
-import {createVideoScenes,renderRecapImage} from './video-renderer.js?v=mwyxsbvr';
-import {icon} from './icons.js?v=mwyxsbvr';
+import {createVideoScenes,renderRecapImage} from './video-renderer.js?v=mwyxtz9j';
+import {icon} from './icons.js?v=mwyxtz9j';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let activeDialog=null;
 
