@@ -1,5 +1,5 @@
-import {assignStoryDucks} from './duck-assets.js?v=mwxvf9nd';
-import {recordRecapScenes} from './recap-records.js?v=mwxvf9nd';
+import {assignStoryDucks} from './duck-assets.js?v=mwyx3x2v';
+import {recordRecapScenes} from './recap-records.js?v=mwyx3x2v';
 const fmt=n=>new Intl.NumberFormat('ru-RU').format(n);
 const messagePlural=new Intl.PluralRules('ru');
 const messageWords={one:'сообщение',few:'сообщения',many:'сообщений',other:'сообщения'};
@@ -63,6 +63,8 @@ export function extraRecapScenes(s){
   return scenes;
 }
 
-export function insertRecapScenes(base,additions){
-  return assignStoryDucks(base.flatMap(scene=>[scene,...additions.filter(extra=>(extra.after||'messages')===scene.key)]));
+export const SHORT_RECAP_KEYS=Object.freeze(['intro','messages','days','people','voice','media','words','final']);
+export function insertRecapScenes(base,additions,mode='full'){
+  const scenes=base.flatMap(scene=>[scene,...additions.filter(extra=>(extra.after||'messages')===scene.key)]);
+  return assignStoryDucks(mode==='short'?scenes.filter(scene=>SHORT_RECAP_KEYS.includes(scene.key)):scenes);
 }

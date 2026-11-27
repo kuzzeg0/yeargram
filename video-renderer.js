@@ -1,6 +1,6 @@
-import {createMp4Encoder,finalizeBrowserMp4} from './video-mp4.js?v=mwxvf9nd';
-import {formatRecordValue} from './recap-records.js?v=mwxvf9nd';
-import {extraRecapScenes,insertRecapScenes} from './recap-insights.js?v=mwxvf9nd';
+import {createMp4Encoder,finalizeBrowserMp4} from './video-mp4.js?v=mwyx3x2v';
+import {formatRecordValue} from './recap-records.js?v=mwyx3x2v';
+import {extraRecapScenes,insertRecapScenes} from './recap-insights.js?v=mwyx3x2v';
 const W=720,H=1280,STEP=3.2,OVERLAP=.5,FPS=60;
 export const VIDEO_FORMAT=Object.freeze({width:1080,height:1920,fps:FPS});
 const INK='#f1f6fc',HINT='#b0c2d2',BG='#263d52',ICE='#b9ddf5';
@@ -31,7 +31,7 @@ export function createVideoScenes(s){
     {key:'words',type:'words',title:'Ваши слова',rows:s.words.slice(0,6).map(([w,n])=>[w,fmt(n)])},
     {key:'final',type:'final',title:`Ваш ${s.year}`,rows:[[fmt(s.sent),'сообщений'],[fmt(s.days),'активных дней'],[fmt(s.chatCount),'чатов']]}
   ];
-  return insertRecapScenes(scenes,extraRecapScenes(s));
+  return insertRecapScenes(scenes,extraRecapScenes(s),s.recapMode);
 }
 
 function text(ctx,value,x,y,size=48,weight=900,color=INK,maxWidth=600,align='center'){

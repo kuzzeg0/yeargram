@@ -1,14 +1,14 @@
-import {extraRecapScenes,insertRecapScenes} from './recap-insights.js?v=mwxvf9nd';
-import {mountSnow,setSnowMotion} from './snow.js?v=mwxvf9nd';
-import {icon} from './icons.js?v=mwxvf9nd';
+import {extraRecapScenes,insertRecapScenes} from './recap-insights.js?v=mwyx3x2v';
+import {mountSnow,setSnowMotion} from './snow.js?v=mwyx3x2v';
+import {icon} from './icons.js?v=mwyx3x2v';
 const fmt=n=>new Intl.NumberFormat('ru-RU').format(n);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=s=>new Date(s+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
 const months=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
-export function mountStories({host,report,year,motion,onClose,onMotion,onSave,onVideo,onDownload}){
+export function mountStories({host,report,year,mode='full',motion,onClose,onMotion,onSave,onVideo,onDownload}){
   const selected=report.years.find(y=>y.year===Number(year));
   if(!selected)throw Error('В экспорте нет выбранного года.');
-  const s={...selected,ownerName:report.ownerName||''};
+  const s={...selected,ownerName:report.ownerName||'',recapMode:mode};
   let index=0,origin=null,disposed=false;
   const peak=Math.max(1,...s.months);
   const metric=(value,label)=>`<div class="story-number">${value}</div>${label?`<p class="story-label">${label}</p>`:''}`;
@@ -34,7 +34,7 @@ export function mountStories({host,report,year,motion,onClose,onMotion,onSave,on
     const note=scene.detail?`<div class="story-insight-detail">${esc(scene.detail)}</div>`:'';
     return{...scene,body:metric(esc(scene.value),esc(scene.label)),extra:detailRows+note};
   });
-  const slides=insertRecapScenes(baseSlides,additions);
+  const slides=insertRecapScenes(baseSlides,additions,mode);
   document.body.classList.add('stories-mode');
   function move(delta){const next=Math.max(0,Math.min(slides.length-1,index+delta));if(next!==index){index=next;render();}}
   function render(){if(disposed)return;const slide=slides[index];
